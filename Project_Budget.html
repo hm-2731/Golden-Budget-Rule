@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title> Golden Budget Rule (50/30/20 Rule) Calculator (INR)</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #f4f7fa;
+      color: #333;
+      padding: 2rem;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    h1 {
+      text-align: center;
+      color: #2c3e50;
+      margin-bottom: 1rem;
+    }
+
+    .calculator {
+      background-color: #fff;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      padding: 2rem;
+      max-width: 600px;
+      width: 100%;
+    }
+
+    .calculator input {
+      width: 100%;
+      padding: 0.75rem;
+      margin: 1rem 0;
+      font-size: 1rem;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+
+    .calculator button {
+      width: 100%;
+      padding: 0.75rem;
+      background-color: #3498db;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .calculator button:hover {
+      background-color: #2980b9;
+    }
+
+    .results {
+      margin-top: 2rem;
+      padding: 1rem;
+      background-color: #ecf0f1;
+      border-radius: 5px;
+    }
+
+    .result-item {
+      margin-bottom: 1rem;
+    }
+
+    .category-title {
+      font-weight: bold;
+      margin-bottom: 0.3rem;
+    }
+
+    .tip {
+      margin-top: 1rem;
+      font-style: italic;
+      color: #2c3e50;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 600px) {
+      .calculator {
+        padding: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Golden Budget Rule (50/30/20 Rule) Calculator (INR)</h1>
+  <div class="calculator">
+    <label for="salary">Enter your monthly salary (₹):</label>
+    <input type="number" id="salary" placeholder="e.g., 50000" />
+    <button id="calcBtn">Calculate Budget</button>
+
+    <div class="results" id="results" style="display: none;">
+      <div class="result-item" id="needs"></div>
+      <div class="result-item" id="wants"></div>
+      <div class="result-item" id="savings"></div>
+      <div class="tip" id="budget-tip"></div>
+    </div>
+  </div>
+
+  <script>
+    const API_KEY = "AIzaSyCb42aMPp05IUyfcHliPVyL-TbTCcCWjPM"; // Replace with your actual API key
+
+    document.getElementById("calcBtn").addEventListener("click", calculateBudget);
+
+    async function calculateBudget() {
+      const salaryInput = document.getElementById("salary");
+      const salary = parseFloat(salaryInput.value);
+
+      const resultsDiv = document.getElementById("results");
+      const needsDiv = document.getElementById("needs");
+      const wantsDiv = document.getElementById("wants");
+      const savingsDiv = document.getElementById("savings");
+      const tipDiv = document.getElementById("budget-tip");
+
+      if (!salary || salary <= 0) {
+        alert("Please enter a valid salary amount.");
+        return;
+      }
+
+      const needsAmount = (salary * 0.5).toFixed(2);
+      const wantsAmount = (salary * 0.3).toFixed(2);
+      const savingsAmount = (salary * 0.2).toFixed(2);
+
+      needsDiv.innerHTML = `
+        <div class="category-title">Needs (50%): ₹${needsAmount}</div>
+        <ul>
+          <li>Rent or Home Loan EMI</li>
+          <li>Groceries and essential food</li>
+          <li>Utilities (electricity, water, internet)</li>
+          <li>Transportation (fuel, public transport)</li>
+          <li>Healthcare & Insurance</li>
+        </ul>
+      `;
+
+      wantsDiv.innerHTML = `
+        <div class="category-title">Wants (30%): ₹${wantsAmount}</div>
+        <ul>
+          <li>Dining out & coffee</li>
+          <li>Streaming subscriptions (Netflix, Spotify)</li>
+          <li>Shopping (clothes, gadgets)</li>
+          <li>Hobbies & leisure activities</li>
+          <li>Short trips or weekend outings</li>
+        </ul>
+      `;
+
+      savingsDiv.innerHTML = `
+        <div class="category-title">Savings / Debt Repayment (20%): ₹${savingsAmount}</div>
+        <ul>
+          <li>Emergency fund savings</li>
+          <li>Mutual funds / SIPs / FDs</li>
+          <li>Retirement savings (PPF, NPS)</li>
+          <li>Paying off credit card or loan EMIs</li>
+          <li>Investments (Stocks, Gold, etc.)</li>
+        </ul>
+      `;
+
+      resultsDiv.style.display = "block";
+      tipDiv.textContent = "Loading budgeting tip...";
+
+      // Detailed Prompt for Gemini API
+      const prompt = `
+The user entered a monthly salary of ₹${salary.toFixed(2)}. According to the 50/30/20 budgeting rule:
+- 50% is allocated to Needs: rent, groceries, transportation, utilities, and health-related expenses.
+- 30% is for Wants: entertainment, dining, shopping, subscriptions, and leisure.
+- 20% is for Savings or Debt Repayment: emergency fund, long-term investments, or clearing loans.
+
+Please provide one detailed and practical budgeting tip tailored to this income bracket in India, written in 2–3 sentences. The tip should mention specific actions (e.g., setting up a SIP, automating savings, etc.) relevant to someone earning ₹${salary.toFixed(2)} per month.
+      `.trim();
+
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${API_KEY}`;
+
+      const body = {
+        contents: [
+          { parts: [{ text: prompt }] }
+        ]
+      };
+
+      try {
+        const resp = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(body)
+        });
+
+        if (!resp.ok) {
+          console.error("Gemini API HTTP error:", resp.status, await resp.text());
+          tipDiv.textContent = "⚠️ Could not fetch budgeting tip (HTTP error).";
+          return;
+        }
+
+        const data = await resp.json();
+        if (
+          data.candidates &&
+          data.candidates.length > 0 &&
+          data.candidates[0].content &&
+          data.candidates[0].content.parts &&
+          data.candidates[0].content.parts.length > 0
+        ) {
+          const tip = data.candidates[0].content.parts[0].text;
+          tipDiv.textContent = `💡 Budgeting Tip: ${tip}`;
+        } else {
+          console.warn("Gemini response unexpected:", data);
+          tipDiv.textContent = "⚠️ Could not parse budgeting tip.";
+        }
+      } catch (err) {
+        console.error("Error calling Gemini API:", err);
+        tipDiv.textContent = "⚠️ Error getting budgeting tip. Try again later.";
+      }
+    }
+  </script>
+</body>
+</html>
